@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""Emit the Lock-Look formula; self-checks the 1,000-character gate."""
+"""Emit the Lock-Look formula; self-checks the 1,000-character gate.
+
+The entry is a character-consistency recipe for short AI video: a locked
+character sheet, a reusable shot template, seed/reference locking, a single
+reused voice profile, and a finishing pass. Keeping the whole formula under
+MAX_CHARS forces every block to stay terse enough to paste into a prompt.
+"""
 import sys
 from pathlib import Path
+
+MAX_CHARS = 1000
+DEFAULT_DEST = Path("/output/entry.txt")
 
 BLOCKS = (
     'LOCK-LOOK: Pip,9yo fox-eared courier(original).',
@@ -14,13 +23,22 @@ BLOCKS = (
 
 
 def assemble() -> str:
+    """Join the blocks and enforce the entry gate before anything is written."""
     text = "\n".join(BLOCKS)
-    assert text.strip() and len(text) <= 1000, f"gate: {len(text)} chars"
+    assert text.strip() and len(text) <= MAX_CHARS, f"gate: {len(text)} chars"
     assert all(line.strip() for line in text.splitlines())
     return text
 
 
-if __name__ == "__main__":
-    dest = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/output/entry.txt")
+def main(argv: list[str]) -> int:
+    dest = Path(argv[1]) if len(argv) > 1 else DEFAULT_DEST
+    text = assemble()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(assemble(), encoding="utf-8")
+    dest.write_text(text, encoding="utf-8")
+    # Report headroom on stderr so stdout/the file stay exactly the entry.
+    print(f"wrote {dest}: {len(text)}/{MAX_CHARS} chars", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
